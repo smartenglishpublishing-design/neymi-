@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ormandan Kaçış</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#142d20;color:white;font-family:Arial;text-align:center}
+h1{margin:12px}
+canvas{display:block;margin:auto;width:min(95vw,800px);height:auto;border:4px solid #a5d66b;border-radius:15px;background:#75bd54}
+#info{font-size:20px;margin:10px}
+button{padding:13px 25px;border:0;border-radius:12px;background:#f4c542;font-size:18px;font-weight:bold;margin:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>🌲 ORMANDAN KAÇIŞ 🌲</h1>
+<div id="info">Puan: <span id="score">0</span></div>
+<canvas id="game" width="800" height="500"></canvas>
+<div>
+<button onclick="move(-1)">⬅️ SOL</button>
+<button onclick="jump()">⬆️ ZIPLA</button>
+<button onclick="move(1)">SAĞ ➡️</button>
+</div>
+<button onclick="restart()">YENİDEN OYNA</button>
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let player={lane:1,y:390,vy:0};
+let obstacles=[],coins=[],score=0,gameOver=false,frame=0;
+let laneX=[250,400,550];
+
+function move(d){
+ if(!gameOver) player.lane=Math.max(0,Math.min(2,player.lane+d));
+}
+function jump(){
+ if(!gameOver && player.y>=389) player.vy=-15;
+}
+function restart(){
+ player={lane:1,y:390,vy:0};
+ obstacles=[];coins=[];score=0;frame=0;gameOver=false;
+ loop();
+}
+function tree(x,y,s){
+ ctx.fillStyle="#70452a";ctx.fillRect(x-7*s,y,14*s,35*s);
+ ctx.fillStyle="#176b35";
+ ctx.beginPath();ctx.arc(x,y,25*s,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#328d45";
+ ctx.beginPath();ctx.arc(x-10*s,y-8*s,13*s,0,Math.PI*2);ctx.fill();
+}
+function draw(){
+ ctx.fillStyle="#398a45";ctx.fillRect(0,0,800,500);
+ ctx.fillStyle="#bd985c";
+ ctx.beginPath();ctx.moveTo(280,0);ctx.lineTo(520,0);
+ ctx.lineTo(750,500);ctx.lineTo(50,500);ctx.fill();
+
+ ctx.strokeStyle="#e8d09c";ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(280,0);ctx.lineTo(50,500);
+ ctx.moveTo(520,0);ctx.lineTo(750,500);ctx.stroke();
+
+ for(let i=0;i<10;i++){
+  let y=(i*70+frame*3)%550-30;
+  tree(40,y,1);tree(760,y+30,1);
+ }
+ obstacles.forEach(o=>{
+  ctx.fillStyle="#70452a";
+  ctx.fillRect(laneX[o.lane]-22,o.y-25,44,48);
+  ctx.fillStyle="#9b6038";
+  ctx.fillRect(laneX[o.lane]-15,o.y-20,30,12);
+ });
+ coins.forEach(o=>{
+  ctx.fillStyle="#ffd52e";
+  ctx.beginPath();ctx.arc(laneX[o.lane],o.y,12,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#fff3a0";ctx.lineWidth=3;ctx.stroke();
+ });
+ // Karakter
+ ctx.fillStyle="#2457c5";
+ ctx.fillRect(laneX[player.lane]-17,player.y-35,34,38);
+ ctx.fillStyle="#f2c49b";
+ ctx.beginPath();ctx.arc(laneX[player.lane],player.y-48,17,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#29221c";
+ ctx.fillRect(laneX[player.lane]-17,player.y-63,34,8);
+ ctx.fillStyle="white";
+ ctx.fillRect(laneX[player.lane]-9,player.y-52,5,5);
+ ctx.fillRect(laneX[player.lane]+5,player.y-52,5,5);
+
+ if(gameOver){
+  ctx.fillStyle="rgba(0,0,0,.7)";
+  ctx.fillRect(0,0,800,500);
+  ctx.fillStyle="white";ctx.textAlign="center";
+  ctx.font="bold 45px Arial";ctx.fillText("OYUN BİTTİ!",400,220);
+  ctx.font="25px Arial";ctx.fillText("Puan: "+score,400,270);
+  ctx.fillText("Yeniden oyna butonuna bas",400,320);
+ }
+}
+function loop(){
+ if(gameOver)return;
+ frame++;
+ player.y+=player.vy;player.vy+=0.7;
+ if(player.y>390){player.y=390;player.vy=0}
+ if(frame%65===0){
+  obstacles.push({lane:Math.floor(Math.random()*3),y:-30});
+  coins.push({lane:Math.floor(Math.random()*3),y:-130});
+ }
+ obstacles.forEach(o=>o.y+=5);
+ coins.forEach(o=>o.y+=5);
+ obstacles=obstacles.filter(o=>{
+  if(o.y>500)return false;
+  if(o.lane===player.lane && Math.abs(o.y-(player.y-10))<35 && player.y>370){
+   gameOver=true;
+  }
+  return true;
+ });
+ coins=coins.filter(o=>{
+  if(o.y>500)return false;
+  if(o.lane===player.lane && Math.abs(o.y-player.y)<30){
+   score+=10;return false;
+  }
+  return true;
+ });
+ if(frame%10===0)score++;
+ document.getElementById("score").textContent=score;
+ draw();
+ if(!gameOver)requestAnimationFrame(loop);
+}
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")move(-1);
+ if(e.key==="ArrowRight")move(1);
+ if(e.key==="ArrowUp"||e.key===" ")jump();
+});
+loop();
+</script>
+</body>
+</html>
